@@ -1,0 +1,7 @@
+{
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "site",
+  "framework": null,
+  "headers": [{ "source": "/play/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=600" }] }]
+}

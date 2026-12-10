@@ -1,0 +1,64 @@
+{
+  "name": "ace-court",
+  "productName": "Ace Court",
+  "version": "1.0.0",
+  "description": "Ace Court - a 3D grass-court tennis game with career levels, slow-mo replays and LAN multiplayer.",
+  "main": "electron/main.js",
+  "author": "Ace Court",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "three": "^0.170.0"
+  },
+  "build": {
+    "appId": "com.acecourt.game",
+    "productName": "Ace Court",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "site/play/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.sports-games",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "artifactName": "AceCourt-Mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "AceCourt-Windows.${ext}"
+    },
+    "portable": {
+      "requestExecutionLevel": "user"
+    },
+    "afterPack": "scripts/afterPack.js"
+  }
+}

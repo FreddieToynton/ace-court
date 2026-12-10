@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ace Court</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23d8f03a'/><path d='M14 30 Q50 50 14 72 M86 30 Q50 50 86 72' stroke='white' stroke-width='6' fill='none'/></svg>" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="letterbox"><div class="bar top"></div><div class="bar bottom"></div><div id="replayTag"><span class="dot"></span>REPLAY <em>SLO-MO</em></div></div>
+
+<!-- In-match HUD -->
+<div id="hud" class="hidden">
+  <div id="scorebug">
+    <div class="sb-head"><span id="sbTitle">CENTRE COURT</span><span id="sbSpeed"></span></div>
+    <div class="sb-row" id="sbRow0"><span class="srv"></span><span class="nm"></span><span class="g"></span><span class="pt"></span></div>
+    <div class="sb-row" id="sbRow1"><span class="srv"></span><span class="nm"></span><span class="g"></span><span class="pt"></span></div>
+  </div>
+  <div id="call"><div class="main"></div><div class="sub"></div></div>
+  <div id="shotLabel"></div>
+  <div id="prompt"></div>
+  <div id="keys">
+    <span><b>WASD</b>/<b>Arrows</b> move</span>
+    <span><b>J</b> Drive</span><span><b>K</b> Topspin</span><span><b>L</b> Slice</span><span><b>I</b> Lob</span><span><b>U</b> Drop</span>
+    <span><b>Space</b> Serve</span><span><b>R</b> Replay</span><span><b>C</b> Camera</span><span><b>Esc</b> Pause</span>
+  </div>
+</div>
+
+<!-- Menus -->
+<div id="menu" class="screen">
+  <div class="topbar">
+    <div class="logo">ACE<span>COURT</span></div>
+    <div class="profile" id="profileBtn">
+      <div class="lvl" id="lvlBadge">1</div>
+      <div class="xpwrap"><div class="xpname" id="profName">You</div><div class="xpbar"><div id="xpFill"></div></div><div class="xptext" id="xpText"></div></div>
+    </div>
+  </div>
+  <div class="main-menu" id="mainMenu">
+    <h1 class="tagline">The Grass Championships</h1>
+    <button class="big" data-go="career"><span class="t">Career</span><span class="d">Fight through 10 rounds to lift the trophy</span></button>
+    <button class="big" data-go="quick"><span class="t">Quick Match</span><span class="d">Pick an opponent level and play</span></button>
+    <button class="big" data-go="lan"><span class="t">LAN Match</span><span class="d">Play a friend on the same Wi-Fi</span></button>
+    <div class="row">
+      <button data-go="pass">Season Pass</button>
+      <button data-go="locker">Locker Room</button>
+      <button data-go="challenges">Challenges</button>
+      <button data-go="settings">Settings</button>
+    </div>
+    <div class="row small"><button id="quitBtn" class="ghost hidden">Quit</button></div>
+  </div>
+</div>
+
+<div id="panel" class="screen hidden">
+  <div class="panel-inner">
+    <div class="panel-head"><button class="back" id="backBtn">&larr; Back</button><h2 id="panelTitle"></h2></div>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="modal">
+    <h2>Paused</h2>
+    <button id="resumeBtn">Resume</button>
+    <button id="camBtn">Switch camera</button>
+    <button id="forfeitBtn" class="ghost">Quit match</button>
+  </div>
+</div>
+
+<div id="results" class="screen hidden"><div class="modal wide" id="resultsBody"></div></div>
+
+<div id="intro-title" class="hidden"><div class="small">CENTRE COURT</div><div class="vs" id="introVs"></div><div class="small" id="introRound"></div><div class="skip">Press Space to skip</div></div>
+
+<div id="toasts"></div>
+<div id="loading">Loading court…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
