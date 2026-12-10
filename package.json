@@ -1,7 +1,7 @@
 {
   "name": "ace-court",
   "productName": "Ace Court",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Ace Court - a 3D grass-court tennis game with career levels, slow-mo replays and LAN multiplayer.",
   "main": "electron/main.js",
   "author": "Ace Court",

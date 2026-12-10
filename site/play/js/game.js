@@ -384,7 +384,7 @@ export class Game {
   applyEvent(ev) {
     const a = this.audio;
     if (ev.k === 'score') this.sb = ev.sb;
-    switch (ev.k) {
+    if (!this.isDemo) switch (ev.k) {
       case 'snd':
         if (ev.s === 'hit') a.hit(ev.v); else if (ev.s === 'bounce') a.bounce(ev.v); else if (ev.s === 'net') a.net();
         break;
