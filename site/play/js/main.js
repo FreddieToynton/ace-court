@@ -511,6 +511,13 @@ function frame() {
   renderer.render(scene, camera);
 }
 
+// ---------- installable app ----------
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('installBtn').classList.remove('hidden'); });
+window.addEventListener('appinstalled', () => { $('installBtn').classList.add('hidden'); toast('Installed', 'Ace Court is in your Start menu / Dock'); });
+$('installBtn').onclick = async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('installBtn').classList.add('hidden'); };
+
 applyQuality();
 startDemo();
 showMenu();

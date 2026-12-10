@@ -6,6 +6,9 @@
 <title>Ace Court – 3D Grass-Court Tennis for Windows &amp; Mac</title>
 <meta name="description" content="Ace Court is a free 3D tennis game set in a grass-court stadium. Career levels, season pass, slow-mo replays and LAN multiplayer. Download for Windows and Mac – no installer needed." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23d8f03a'/><path d='M14 30 Q50 50 14 72 M86 30 Q50 50 86 72' stroke='white' stroke-width='6' fill='none'/></svg>" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#0f3d22" />
+<link rel="apple-touch-icon" href="/play/icons/icon-192.png" />
 <style>
   :root { --green:#0f3d22; --green2:#1a5a34; --purple:#4b2a6b; --purple2:#6a3d9a; --cream:#f1e9cf; --gold:#e3c35a; --ball:#d8f03a; --serif: Georgia, "Times New Roman", serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   * { box-sizing: border-box; }
@@ -24,6 +27,7 @@
   .cta { display: flex; flex-wrap: wrap; gap: 14px; }
   .btn { display: inline-flex; align-items: center; gap: 12px; padding: 16px 24px; border-radius: 12px; font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid var(--gold); background: var(--purple); transition: transform .12s, background .12s; }
   .btn:hover { transform: translateY(-2px); background: var(--purple2); }
+  button.btn { color: inherit; font-family: inherit; cursor: pointer; text-align: left; }
   .btn small { display: block; font-weight: 400; font-size: 12px; opacity: .8; }
   .btn.alt { background: var(--green2); border-color: rgba(241,233,207,.35); }
   .btn svg { width: 26px; height: 26px; flex: none; }
@@ -65,11 +69,11 @@
 
 <header class="hero">
   <div>
-    <div class="badge">Free · Windows &amp; Mac · No installer</div>
+    <div class="badge">Free · Windows, Mac &amp; Chromebook · One click</div>
     <h1>Grass-court tennis,<br/><em>centre stage.</em></h1>
     <p class="lead">Step out onto a packed grass-court stadium. Climb a 10-round career, level up a 100-tier season pass, watch your winners back in slow motion, and take on your friends over LAN.</p>
     <div class="cta">
-      <a class="btn" href="#download" id="heroDl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg><span>Download free<small id="heroOs">for Windows &amp; Mac</small></span></a>
+      <button class="btn install" id="heroInstall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg><span>Get the app<small id="heroOs">One click · opens from your taskbar</small></span></button>
       <a class="btn alt" href="play/"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Play in browser<small>Instant, no download</small></span></a>
     </div>
   </div>
@@ -122,8 +126,19 @@
 </section>
 
 <section id="download">
+  <div class="os rec" style="margin-bottom:24px">
+    <h3>⚡ Get the app: one click, recommended</h3>
+    <div class="meta">Works on Windows, Mac and Chromebook in Chrome or Edge · no .exe, no installer, no admin prompt</div>
+    <div class="btns" style="max-width:360px"><button class="btn install"><span>Install Ace Court<small>Adds it to your taskbar / Start menu / Dock</small></span></button></div>
+    <ol id="installHelp">
+      <li>Click <b>Install Ace Court</b>, then <b>Install</b> in the small box that pops up.</li>
+      <li>It opens in its own window and appears in your <b>taskbar and Start menu</b> (or Dock on Mac). Right-click its taskbar icon and choose <b>Pin to taskbar</b> to keep it there.</li>
+      <li>It works offline after the first time, and it updates automatically.</li>
+    </ol>
+    <div class="tip" id="installManual">If the button doesn't do anything, use the <b>install icon</b> at the right-hand end of the address bar in Chrome or Edge (a screen with a down-arrow), or open the <b>⋮ / … menu → Apps → Install Ace Court</b>. In Safari on a Mac, use <b>File → Add to Dock</b>.</div>
+  </div>
   <h2>Download Ace Court</h2>
-  <p class="sub">Free. No installer, no admin password, no "allow changes to this device" prompt. LAN multiplayer needs the desktop app.</p>
+  <p class="sub">Prefer a classic download? These are standalone programs, which LAN multiplayer needs. Some computers and networks block downloaded programs; if yours does, use the app above.</p>
   <div class="dl">
     <div class="os" id="osWin">
       <h3><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zm0 13l7.5 1v-7H3zm8.5 1.2L21 21v-8.5h-9.5zm0-15.4v7.2H21V3z"/></svg>Windows</h3>
@@ -160,7 +175,19 @@
   const ua = navigator.userAgent;
   const isMac = /Macintosh|Mac OS X/.test(ua), isWin = /Windows/.test(ua);
   if (isMac) { document.getElementById('heroOs').textContent = 'for Mac'; document.getElementById('osMac').classList.add('rec'); }
-  if (isWin) { document.getElementById('heroOs').textContent = 'for Windows'; document.getElementById('osWin').classList.add('rec'); }
+  if (isWin) { document.getElementById('osWin').classList.add('rec'); }
+  if (isMac) document.getElementById('heroOs').textContent = 'One click · opens from your Dock';
+  let prompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; });
+  window.addEventListener('appinstalled', () => { document.querySelectorAll('.install span').forEach((s) => s.innerHTML = 'Installed ✓<small>Find Ace Court in your Start menu / Dock</small>'); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/play/sw.js', { scope: '/play/' }).catch(() => {});
+  document.querySelectorAll('.install').forEach((b) => b.addEventListener('click', async () => {
+    if (prompt) { prompt.prompt(); const r = await prompt.userChoice; if (r.outcome === 'accepted') prompt = null; return; }
+    if (window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) { location.href = '/play/'; return; }
+    const help = document.getElementById('installManual');
+    document.getElementById('download').scrollIntoView({ behavior: 'smooth' });
+    help.style.outline = '2px solid #d8f03a'; setTimeout(() => help.style.outline = '', 2500);
+  }));
 </script>
 </body>
 </html>
