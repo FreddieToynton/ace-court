@@ -389,7 +389,6 @@ export class Game {
         if (ev.s === 'hit') a.hit(ev.v); else if (ev.s === 'bounce') a.bounce(ev.v); else if (ev.s === 'net') a.net();
         break;
       case 'crowd': a.applause(ev.v, 1.5 + ev.v * 2); break;
-      case 'say': if (!this.isDemo) a.say(ev.text); break;
     }
     if (this.onEvent && !this.isDemo) this.onEvent(ev);
   }

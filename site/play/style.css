@@ -155,3 +155,13 @@ input.txt { background: rgba(0,0,0,.35); border: 1px solid rgba(241,233,207,.3);
 @keyframes tin { from { opacity: 0; transform: translateX(40px); } }
 
 @media (max-width: 900px) { .main-menu { left: 20px; width: calc(100% - 40px); } #menu { background: rgba(8,28,16,.75); } #keys { display: none; } }
+
+#hudLevel { position: absolute; top: 22px; right: 24px; display: flex; align-items: center; gap: 10px; background: rgba(10,34,20,.9); border: 1px solid rgba(241,233,207,.15); border-radius: 40px; padding: 6px 16px 6px 6px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+#hudLevel .lvl { width: 40px; height: 40px; font-size: 16px; }
+#hudLevel .hl-info { width: 130px; }
+#hudLevel .hl-t { font: 700 11px var(--sans); letter-spacing: 2px; color: var(--gold); }
+#hudLevel .xpbar { margin: 3px 0; }
+#hudXpFill { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--ball)); transition: width .5s; }
+#hudLevel .hl-x { font-size: 11px; opacity: .75; }
+#hudLevel.pop { animation: lvlpop .9s ease-out; }
+@keyframes lvlpop { 0% { transform: scale(1); } 30% { transform: scale(1.25); box-shadow: 0 0 30px var(--ball); } 100% { transform: scale(1); } }

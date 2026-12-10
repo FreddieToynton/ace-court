@@ -11,7 +11,6 @@ const $ = (id) => document.getElementById(id);
 const desktop = window.desktop || null;
 const save = new Save();
 const audio = new Audio();
-audio.voice = save.data.settings.voice;
 audio.enabled = save.data.settings.sound;
 
 // ---------- renderer ----------
@@ -181,7 +180,6 @@ function startMatch(cfg) {
   $('introRound').textContent = cfg.roundName || (cfg.mode === 'quick' ? `Quick Match · ${DIFFICULTY[cfg.difficulty].name}` : 'LAN Match');
   game.start({ ...cfg, trail: trailColor(), autoReplay: save.data.settings.autoReplay !== false });
   audio.applause(0.8, 3);
-  audio.say(`${cfg.names[0]} versus ${cfg.names[1]}. ${cfg.names[0] === game.server.name ? cfg.names[0] : cfg.names[1]} to serve.`);
 }
 
 function startCareer(i) {
@@ -285,6 +283,12 @@ function refreshProfile() {
   const need = xpForLevel(d.level);
   $('xpFill').style.width = d.level >= MAX_LEVEL ? '100%' : `${(d.xp / need) * 100}%`;
   $('xpText').textContent = d.level >= MAX_LEVEL ? 'MAX LEVEL' : `${d.xp} / ${need} XP · Level ${d.level + 1} next`;
+  const hl = $('hudLevel');
+  if (hl.dataset.lvl && +hl.dataset.lvl < d.level) { hl.classList.remove('pop'); void hl.offsetWidth; hl.classList.add('pop'); }
+  hl.dataset.lvl = d.level;
+  $('hudLvlNum').textContent = d.level;
+  $('hudXpFill').style.width = d.level >= MAX_LEVEL ? '100%' : `${(d.xp / need) * 100}%`;
+  $('hudXpText').textContent = d.level >= MAX_LEVEL ? 'MAX' : `${d.xp} / ${need} XP`;
 }
 function panel(title, html, onMount) {
   hideAllScreens();
@@ -371,7 +375,6 @@ function openScreen(name) {
   } else if (name === 'settings') {
     const s = d.settings;
     const render = () => panel('Settings', `
-      <div class="label">Umpire voice</div><div class="opts"><button class="opt ${s.voice ? 'on' : ''}" data-k="voice" data-v="1">On</button><button class="opt ${!s.voice ? 'on' : ''}" data-k="voice" data-v="0">Off</button></div>
       <div class="label">Sound effects</div><div class="opts"><button class="opt ${s.sound ? 'on' : ''}" data-k="sound" data-v="1">On</button><button class="opt ${!s.sound ? 'on' : ''}" data-k="sound" data-v="0">Off</button></div>
       <div class="label">Automatic slow-mo replays</div><div class="opts"><button class="opt ${s.autoReplay !== false ? 'on' : ''}" data-k="autoReplay" data-v="1">On</button><button class="opt ${s.autoReplay === false ? 'on' : ''}" data-k="autoReplay" data-v="0">Off</button></div>
       <div class="label">Graphics</div><div class="opts"><button class="opt ${s.quality !== 'low' ? 'on' : ''}" data-k="quality" data-v="high">High</button><button class="opt ${s.quality === 'low' ? 'on' : ''}" data-k="quality" data-v="low">Performance</button>${desktop ? '<button class="opt" id="fsBtn">Toggle fullscreen</button>' : ''}</div>
@@ -392,7 +395,7 @@ function openScreen(name) {
       el.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {
         const k = b.dataset.k; let v = b.dataset.v;
         s[k] = k === 'quality' ? v : v === '1';
-        audio.voice = s.voice; audio.enabled = s.sound;
+        audio.enabled = s.sound;
         save.persist(); if (k === 'quality') applyQuality(); render();
       });
       if ($('fsBtn')) $('fsBtn').onclick = () => desktop.fullscreen();
