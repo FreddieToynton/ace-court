@@ -165,3 +165,8 @@ input.txt { background: rgba(0,0,0,.35); border: 1px solid rgba(241,233,207,.3);
 #hudLevel .hl-x { font-size: 11px; opacity: .75; }
 #hudLevel.pop { animation: lvlpop .9s ease-out; }
 @keyframes lvlpop { 0% { transform: scale(1); } 30% { transform: scale(1.25); box-shadow: 0 0 30px var(--ball); } 100% { transform: scale(1); } }
+
+.joincode { background: rgba(75,42,107,.6); border: 1px solid var(--gold); border-radius: 14px; padding: 16px 20px; margin: 4px 0 14px; display: inline-block; }
+.joincode .code { font: 700 54px monospace; letter-spacing: 12px; color: var(--ball); user-select: text; }
+.joincode .note { margin: 0; }
+input.code-in { text-transform: uppercase; letter-spacing: 4px; font-family: monospace; font-size: 18px; width: 260px; }

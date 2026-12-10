@@ -1,4 +1,4 @@
-// Ace Court: boot, render loop, input, menus, progression and LAN lobby.
+// Ace Court: boot, render loop, input, menus, progression and online/LAN lobby.
 import * as THREE from '../vendor/three.module.js';
 import { Stadium } from './stadium.js';
 import { Game } from './game.js';
@@ -181,7 +181,7 @@ function startMatch(cfg) {
   $('sbSpeed').textContent = '';
   $('intro-title').classList.remove('hidden');
   $('introVs').textContent = `${cfg.names[0]}  v  ${cfg.names[1]}`;
-  $('introRound').textContent = cfg.roundName || (cfg.mode === 'quick' ? `Quick Match · ${DIFFICULTY[cfg.difficulty].name}` : 'LAN Match');
+  $('introRound').textContent = cfg.roundName || (cfg.mode === 'quick' ? `Quick Match · ${DIFFICULTY[cfg.difficulty].name}` : 'Friend Match');
   game.start({ ...cfg, trail: trailColor(), autoReplay: save.data.settings.autoReplay !== false });
   audio.applause(0.8, 3);
 }
@@ -260,7 +260,7 @@ $('forfeitBtn').onclick = () => { game.paused = false; quitToMenu(); };
 
 function quitToMenu() {
   inMatch = false;
-  if (lan.ws) lan.close();
+  if (lan.active) lan.close();
   $('pause').classList.add('hidden');
   $('results').classList.add('hidden');
   $('hud').classList.add('hidden');
@@ -301,7 +301,7 @@ function panel(title, html, onMount) {
   $('panelBody').innerHTML = html;
   if (onMount) onMount($('panelBody'));
 }
-$('backBtn').onclick = () => { if (game.isDemo) game.camMode = 'orbit'; if (lan.ws && !inMatch) lan.close(); showMenu(); };
+$('backBtn').onclick = () => { if (game.isDemo) game.camMode = 'orbit'; if (lan.active && !inMatch) lan.close(); showMenu(); };
 $('profileBtn').onclick = () => openScreen('pass');
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { audio.init(); audio.ui(); openScreen(b.dataset.go); }));
 if (desktop) { $('quitBtn').classList.remove('hidden'); $('quitBtn').onclick = () => desktop.quit(); }
@@ -411,29 +411,84 @@ function openScreen(name) {
   }
 }
 
-// ---------- LAN ----------
+// ---------- play a friend: online (join code) + LAN ----------
 const lan = {
-  ws: null,
-  close() { try { this.ws && this.ws.close(); } catch {} this.ws = null; game.attachNet(null); if (desktop) desktop.stopHost(); },
+  link: null, peer: null, ws: null, conn: null, role: null, games: 3,
+  get active() { return !!(this.link || this.peer); },
+  close() {
+    try { this.ws && this.ws.close(); } catch {}
+    try { this.conn && this.conn.close(); } catch {}
+    try { this.peer && this.peer.destroy(); } catch {}
+    this.ws = this.conn = this.peer = this.link = null;
+    clearTimeout(this.joinTimer);
+    game.attachNet(null);
+    if (desktop) desktop.stopHost();
+  },
+  lost() { if (inMatch && (game.mode === 'host' || game.mode === 'guest')) { toast('Match', 'Your friend disconnected'); quitToMenu(); } },
+  setLink(send) { this.link = { send }; game.attachNet({ send }); },
+  // LAN (desktop app): WebSocket relay in the Electron main process
   connect(url, onOpen) {
     this.close();
     const ws = new WebSocket(url);
     this.ws = ws;
     ws.onopen = onOpen;
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } this.onMsg(m); };
-    ws.onclose = () => { if (this.ws === ws) { this.ws = null; if (inMatch && (game.mode === 'host' || game.mode === 'guest')) { toast('LAN', 'Connection lost'); quitToMenu(); } } };
+    ws.onclose = () => { if (this.ws === ws) { this.ws = null; this.lost(); } };
     ws.onerror = () => toast('LAN', 'Could not connect');
-    game.attachNet({ send: (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); } });
+    this.setLink((m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); });
+  },
+  // Online: peer-to-peer WebRTC, matched up by a short join code
+  attachConn(conn) {
+    this.conn = conn;
+    conn.on('data', (m) => this.onMsg(m));
+    conn.on('close', () => { if (this.conn === conn) { this.conn = null; this.lost(); } });
+    this.setLink((m) => { if (conn.open) conn.send(m); });
+  },
+  makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[(Math.random() * A.length) | 0]; return c; },
+  hostOnline(games, status) {
+    this.close();
+    if (!window.peerjs) { status('error', 'Online play could not load. Check your internet connection.'); return; }
+    const code = this.makeCode();
+    const peer = new window.peerjs.Peer('acecourt-' + code, { debug: 0 });
+    this.peer = peer; this.role = 'host'; this.games = games;
+    peer.on('open', () => status('code', code));
+    peer.on('connection', (conn) => {
+      if (this.conn) { conn.on('open', () => conn.close()); return; }
+      conn.on('open', () => this.attachConn(conn));
+    });
+    peer.on('error', (e) => {
+      if (e.type === 'unavailable-id') { this.hostOnline(games, status); return; }
+      status('error', e.type === 'network' || e.type === 'server-error' ? 'Could not reach the match server. Check your internet connection.' : 'Something went wrong: ' + e.type);
+    });
+    peer.on('disconnected', () => { if (!this.conn && this.peer === peer) try { peer.reconnect(); } catch {} });
+  },
+  joinOnline(code, status) {
+    this.close();
+    if (!window.peerjs) { status('error', 'Online play could not load. Check your internet connection.'); return; }
+    const peer = new window.peerjs.Peer({ debug: 0 });
+    this.peer = peer; this.role = 'guest';
+    this.joinTimer = setTimeout(() => { if (!this.conn) { status('error', 'Couldn\'t connect. Check the code, and that your friend is still on the Host screen.'); this.close(); } }, 15000);
+    peer.on('open', () => {
+      const conn = peer.connect('acecourt-' + code, { reliable: true, serialization: 'json' });
+      conn.on('open', () => { clearTimeout(this.joinTimer); this.attachConn(conn); conn.send({ t: 'hello', name: save.data.name, look: playerLook() }); status('ok', 'Connected! Starting…'); });
+    });
+    peer.on('error', (e) => {
+      clearTimeout(this.joinTimer);
+      status('error', e.type === 'peer-unavailable' ? `No match found with code ${code}. Check the code and try again.` : e.type === 'network' || e.type === 'server-error' ? 'Could not reach the match server. Check your internet connection.' : 'Could not connect (' + e.type + ').');
+      this.close();
+    });
   },
   onMsg(m) {
+    if (!m || typeof m !== 'object') return;
     if (m.t === 'hello' && this.role === 'host') {
-      this.guestName = m.name; this.guestLook = m.look;
+      const name = String(m.name || 'Friend').slice(0, 14);
+      const look = m.look && typeof m.look === 'object' ? m.look : {};
       const games = this.games || 3;
-      const cfg = { mode: 'host', names: [save.data.name, m.name], looks: [playerLook(), m.look], games, difficulty: 1 };
-      this.ws.send(JSON.stringify({ t: 'start', names: cfg.names, looks: cfg.looks, games }));
+      const cfg = { mode: 'host', names: [save.data.name, name], looks: [playerLook(), look], games, difficulty: 1, roundName: 'Online Match' };
+      this.link.send({ t: 'start', names: cfg.names, looks: cfg.looks, games });
       startMatch(cfg);
     } else if (m.t === 'start' && this.role === 'guest') {
-      startMatch({ mode: 'guest', names: m.names, looks: m.looks, games: m.games });
+      startMatch({ mode: 'guest', names: m.names, looks: m.looks, games: m.games, roundName: 'Online Match' });
     } else {
       game.onNet(m);
     }
@@ -441,33 +496,41 @@ const lan = {
 };
 
 function openLan() {
-  if (!desktop) {
-    panel('LAN Match', `<p class="note">LAN play needs the <b>desktop app</b> (browsers aren't allowed to open network games). Download Ace Court for Windows or Mac from the website, then both players open it on the same Wi-Fi/network.</p>
-      <a class="btn" href="../#download" target="_top" style="text-decoration:none;display:inline-block">Get the desktop app</a>`);
-    return;
-  }
   let games = 3;
-  const render = (found = null, status = '') => panel('LAN Match', `
-    <p class="note">Both players need Ace Court open on the same network. One player hosts, the other joins. You control the near player when hosting; your friend sees the match from their end of the court.</p>
-    <div class="label">Host a match</div>
-    <div class="opts">${[2, 3, 4, 6].map((g) => `<button class="opt ${g === games ? 'on' : ''}" data-g="${g}">First to ${g}</button>`).join('')}<button class="btn" id="hostBtn">Host</button></div>
-    <div id="hostInfo" class="note">${status}</div>
-    <div class="label">Join a match</div>
-    <div class="opts"><button class="btn alt" id="scanBtn">Search network</button><input class="txt" id="ipIn" placeholder="or type host IP e.g. 192.168.1.20"/><button class="btn alt" id="joinIp">Join</button></div>
-    <div class="lan-list">${found === null ? '' : found.length ? found.map((f) => `<div class="lan-item"><span><b>${esc(f.name)}</b> · ${esc(f.ip)}</span><button class="btn" data-ip="${esc(f.ip)}">Join</button></div>`).join('') : '<div class="note">No matches found. Make sure your friend pressed Host, then search again (or type their IP).</div>'}</div>`, (el) => {
-    el.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { games = +b.dataset.g; render(found, status); });
+  let status = { kind: '', text: '' };
+  let found = null;
+  const render = () => panel('Play a Friend', `
+    <div class="label">Online · works anywhere</div>
+    <p class="note">One of you hosts and gets a join code. Send it to your friend and they type it in. You'll each play from your own end of the court.</p>
+    <div class="opts">${[2, 3, 4, 6].map((g) => `<button class="opt ${g === games ? 'on' : ''}" data-g="${g}">First to ${g}</button>`).join('')}<button class="btn" id="hostOnline">Host · get a code</button></div>
+    ${status.kind === 'code' ? `<div class="joincode"><div class="label">Your join code</div><div class="code">${esc(status.text)}</div><div class="note">Waiting for your friend to join…</div></div>` : ''}
+    <div class="opts" style="margin-top:6px"><input class="txt code-in" id="codeIn" maxlength="5" placeholder="Enter code e.g. K7QXM" autocomplete="off" spellcheck="false"/><button class="btn alt" id="joinOnline">Join</button></div>
+    ${status.kind && status.kind !== 'code' ? `<p class="note" style="color:${status.kind === 'error' ? '#ff9b7a' : '#d8f03a'}">${esc(status.text)}</p>` : ''}
+    ${desktop ? `
+    <div class="label" style="margin-top:28px">LAN · same Wi-Fi, no internet needed</div>
+    <div class="opts"><button class="btn alt" id="hostBtn">Host on LAN</button><button class="btn alt" id="scanBtn">Search network</button><input class="txt" id="ipIn" placeholder="or host IP e.g. 192.168.1.20"/><button class="btn alt" id="joinIp">Join</button></div>
+    <div class="lan-list">${found === null ? '' : found.length ? found.map((f) => `<div class="lan-item"><span><b>${esc(f.name)}</b> · ${esc(f.ip)}</span><button class="btn" data-ip="${esc(f.ip)}">Join</button></div>`).join('') : '<div class="note">No LAN matches found. Make sure your friend pressed Host on LAN.</div>'}</div>` : ''}`, (el) => {
+    const set = (kind, text) => { status = { kind, text }; if (!inMatch) render(); };
+    el.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { games = +b.dataset.g; render(); });
+    $('hostOnline').onclick = () => { set('ok', 'Creating a match…'); lan.hostOnline(games, set); };
+    const codeIn = $('codeIn');
+    codeIn.oninput = () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    const doJoin = () => { const c = codeIn.value.trim(); if (c.length !== 5) { set('error', 'Codes are 5 letters/numbers.'); return; } set('ok', `Joining ${c}…`); lan.joinOnline(c, set); };
+    $('joinOnline').onclick = doJoin;
+    codeIn.onkeydown = (e) => { if (e.key === 'Enter') doJoin(); };
+    if (!desktop) return;
     $('hostBtn').onclick = async () => {
       const r = await desktop.host(`${save.data.name}'s match`);
-      if (!r.ok) { render(found, `Could not host: ${esc(r.error)}`); return; }
-      lan.role = 'host'; lan.games = games;
+      if (!r.ok) { set('error', `Could not host: ${r.error}`); return; }
       lan.connect(`ws://127.0.0.1:${r.port}`, () => {});
-      render(found, `Hosting… waiting for your friend. Your IP: <b>${r.ips.map(esc).join(' / ') || 'unknown'}</b>`);
+      lan.role = 'host'; lan.games = games;
+      set('ok', `Hosting on LAN… your IP: ${r.ips.join(' / ') || 'unknown'}`);
     };
-    $('scanBtn').onclick = async () => { render([], 'Searching…'); const list = await desktop.discover(); render(list, ''); };
+    $('scanBtn').onclick = async () => { set('ok', 'Searching…'); found = await desktop.discover(); set('', ''); };
     const join = (ip) => {
-      lan.role = 'guest';
-      render(found, `Connecting to ${esc(ip)}…`);
+      set('ok', `Connecting to ${ip}…`);
       lan.connect(`ws://${ip}:47800`, () => lan.ws.send(JSON.stringify({ t: 'hello', name: save.data.name, look: playerLook() })));
+      lan.role = 'guest';
     };
     $('joinIp').onclick = () => { const ip = $('ipIn').value.trim(); if (/^[\w.-]+$/.test(ip)) join(ip); };
     el.querySelectorAll('[data-ip]').forEach((b) => b.onclick = () => join(b.dataset.ip));

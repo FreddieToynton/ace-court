@@ -1,7 +1,7 @@
 // Caches the whole game so the installed app opens instantly and works offline.
-const CACHE = 'acecourt-v3';
+const CACHE = 'acecourt-v4';
 const FILES = ['./', 'index.html', 'style.css', '/manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  'vendor/three.module.js', 'js/main.js', 'js/game.js', 'js/stadium.js', 'js/player.js', 'js/ball.js', 'js/audio.js', 'js/save.js', 'js/config.js'];
+  'vendor/three.module.js', 'vendor/peerjs.min.js', 'js/main.js', 'js/game.js', 'js/stadium.js', 'js/player.js', 'js/ball.js', 'js/audio.js', 'js/save.js', 'js/config.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
